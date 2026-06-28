@@ -1,0 +1,107 @@
+/**
+ * Prisma schema for HarshVLR
+ * Database: Neon PostgreSQL (serverless)
+ */
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+
+model User {
+  id              String   @id @default(cuid())
+  puuid           String   @unique
+  gameName        String
+  tagLine         String
+  region          String   @default("na")
+  accountLevel    Int      @default(1)
+  cardSmall       String?
+  cardLarge       String?
+  encryptedTokens String?  @db.Text
+  isDemo          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  wishlist      WishlistItem[]
+  aiReports     AIReport[]
+  notifications Notification[]
+  pushSubs      PushSubscription[]
+
+  @@index([puuid])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  skinUuid  String
+  skinName  String
+  weaponName String
+  skinImage String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skinUuid])
+  @@index([userId])
+}
+
+model AIReport {
+  id        String   @id @default(cuid())
+  userId    String
+  matchId   String
+  report    Json
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // SKIN_FOUND | RANK_UP | RANK_DOWN | STORE_RESET | NIGHT_MARKET
+  title     String
+  message   String
+  payload   Json?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model PushSubscription {
+  id           String   @id @default(cuid())
+  userId       String
+  endpoint     String   @unique @db.Text
+  p256dh       String   @db.Text
+  auth         String
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model StoreCache {
+  userId    String   @id
+  data      Json
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model MatchCache {
+  matchId   String   @id
+  data      Json
+  createdAt DateTime @default(now())
+}
